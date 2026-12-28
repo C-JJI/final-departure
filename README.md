@@ -24,7 +24,7 @@
 
 ## MVP 기능
 
-- [ ] 서울 버스 실시간 도착 정보 조회 (정류장 1곳, 노선 여러 개)
+- [x] 서울 버스 실시간 도착 정보 조회 (정류장 1곳, 노선 여러 개)
 - [ ] 출발 시각 계산
 - [ ] 단계별 텔레그램 알림
 - [ ] "나갔어!" 버튼을 누르면 그날 알림 종료
@@ -58,7 +58,7 @@
 | 1단계 | Python, httpx, 서울 버스 API, 텔레그램 Bot API, pytest |
 | 2단계 | FastAPI, APScheduler, PostgreSQL |
 
-## 폴더 구조 (목표)
+## 폴더 구조
 
 ```
 app/
@@ -85,11 +85,25 @@ cp .env.example .env
 | `BUS_API_KEY` | 서울 버스 API 키 (Decoding) |
 | `ARS_ID` | 정류장 번호 5자리 |
 | `BUS_ROUTES` | 버스 번호. 여러 개면 쉼표로 구분 (예: `143,401`) |
-
-버스 도착 정보 조회
+| `TELEGRAM_TOKEN` | 텔레그램 BotFather에서 받은 봇 토큰 |
+| `TELEGRAM_CHAT_ID` | 봇에게 메시지를 보낸 뒤 `python app/telegram.py`로 확인 |
+| `START_AT` | 알림 시작 시각 (예: `07:30`) |
+| `ARRIVE_BY` | 도착 목표 시각 (예: `09:00`) |
+| `WALK_MIN` | 정류장까지 걷는 시간(분) |
+| `AFTER_BUS_MIN` | 버스를 탄 뒤 도착할 때까지 걸리는 시간(분) |
 
 ```bash
-python app/bus_api.py
+python app/bus_api.py       # 버스 도착 정보만 확인
+python app/main.py --check  # 지금 판단을 한 번만 출력
+python app/main.py          # 텔레그램 알림 시작
+```
+
+## 테스트
+
+API 키와 텔레그램 없이 실행 가능
+
+```bash
+python -m pytest
 ```
 
 ## 검증
