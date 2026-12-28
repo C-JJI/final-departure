@@ -1,4 +1,4 @@
-"""내 정류장에서 내 버스의 도착 정보를 출력한다."""
+"""내 정류장에서 내가 타는 버스들의 도착 정보를 출력한다."""
 import os
 import sys
 
@@ -46,16 +46,22 @@ def main():
     load_dotenv()
     api_key = read_setting("BUS_API_KEY")
     ars_id = read_setting("ARS_ID").replace("-", "")
-    route = read_setting("BUS_ROUTE")
+    # "143, 401" -> ["143", "401"]
+    routes = [r.strip() for r in read_setting("BUS_ROUTES").split(",") if r.strip()]
 
     buses = fetch_buses(api_key, ars_id)
     if not buses:
         sys.exit(f"정류장 {ars_id}의 버스 정보가 없어요. ARS_ID를 확인해주세요.")
 
-    my_buses = [bus for bus in buses if bus["rtNm"] == route]
+    names = [bus["rtNm"] for bus in buses]
+    missing = [route for route in routes if route not in names]
+    if missing:
+        print(f"이 정류장에서 찾지 못한 버스: {', '.join(missing)}")
+        print(f"있는 버스: {', '.join(names)}")
+
+    my_buses = [bus for bus in buses if bus["rtNm"] in routes]
     if not my_buses:
-        names = ", ".join(bus["rtNm"] for bus in buses)
-        sys.exit(f"이 정류장에서 {route}번을 찾지 못했어요.\n있는 버스: {names}")
+        sys.exit("출력할 버스가 없어요. BUS_ROUTES를 확인해주세요.")
 
     for bus in my_buses:
         print(f"{bus['rtNm']}번 ({bus.get('stNm', ars_id)})")
