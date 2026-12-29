@@ -28,6 +28,7 @@
 - [x] 출발 시각 계산
 - [x] 단계별 텔레그램 알림
 - [x] "나갔어!" 버튼을 누르면 그날 알림 종료
+- [ ] 텔레그램 대화로 설정 변경, 매일 반복 알림
 
 지하철은 계산하지 않음. 버스를 탄 뒤 걸리는 시간은 직접 입력
 
@@ -55,7 +56,7 @@
 
 | 단계 | 사용 |
 |---|---|
-| 1단계 | Python, httpx, 서울 버스 API, 텔레그램 Bot API, pytest |
+| 1단계 | Python, httpx, 서울 버스 API, 텔레그램 Bot API, SQLite, pytest |
 | 2단계 | FastAPI, APScheduler, PostgreSQL |
 
 ## 폴더 구조
@@ -63,10 +64,12 @@
 ```
 app/
   main.py       # 실행, 반복
-  config.py     # 설정 읽기
+  config.py     # .env 읽기
+  setup_chat.py # 설정 질문과 답
+  storage.py    # 설정 저장
   bus_api.py    # 버스 API 호출
   decide.py     # 단계 판단
-  telegram.py   # 알림, 버튼
+  telegram.py   # 메시지, 버튼 주고받기
 tests/
 docs/
 ```
@@ -83,20 +86,15 @@ cp .env.example .env
 | 이름 | 내용 |
 |---|---|
 | `BUS_API_KEY` | 서울 버스 API 키 (Decoding) |
-| `ARS_ID` | 정류장 번호 5자리 |
-| `BUS_ROUTES` | 버스 번호. 여러 개면 쉼표로 구분 (예: `143,401`) |
 | `TELEGRAM_TOKEN` | 텔레그램 BotFather에서 받은 봇 토큰 |
 | `TELEGRAM_CHAT_ID` | 봇에게 메시지를 보낸 뒤 `python app/telegram.py`로 확인 |
-| `START_AT` | 알림 시작 시각 (예: `07:30`) |
-| `ARRIVE_BY` | 도착 목표 시각 (예: `09:00`) |
-| `WALK_MIN` | 정류장까지 걷는 시간(분) |
-| `AFTER_BUS_MIN` | 버스를 탄 뒤 도착할 때까지 걸리는 시간(분) |
 
 ```bash
-python app/bus_api.py       # 버스 도착 정보만 확인
+python app/main.py          # 봇 켜기
 python app/main.py --check  # 지금 판단을 한 번만 출력
-python app/main.py          # 텔레그램 알림 시작
 ```
+
+텔레그램에서 봇에게 `/set`을 보내면 정류장, 버스, 걸리는 시간, 도착 목표 시각, 알림 시작 시각을 차례로 설정. 봇을 켜두면 매일 알림
 
 ## 테스트
 

@@ -1,12 +1,9 @@
 """내 정류장에서 내가 타는 버스들의 도착 정보를 가져온다."""
 import re
-import sys
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import httpx
-from dotenv import load_dotenv
 
-from config import read_routes, read_setting
 from decide import Bus
 
 URL = "http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid"
@@ -24,7 +21,7 @@ def fetch_station(api_key, ars_id):
     try:
         res = httpx.get(URL, params={
             "serviceKey": api_key,  # Decoding 키
-            "arsId": ars_id.replace("-", ""),
+            "arsId": ars_id,
             "resultType": "json",
         }, timeout=10)
     except httpx.HTTPError as e:
@@ -45,7 +42,7 @@ def fetch_station(api_key, ars_id):
 
     items = (data.get("msgBody") or {}).get("itemList") or []
     if not items:
-        raise BusApiError("정류장의 버스 정보가 없어요. ARS_ID를 확인해주세요.")
+        raise BusApiError("그 정류장의 버스 정보가 없어요.")
     return items
 
 
@@ -84,29 +81,3 @@ def to_buses(items, routes, now, until):
             buses.append(Bus(item["rtNm"], guess, GUESS_MARGIN))
             guess += interval
     return buses
-
-
-def main():
-    load_dotenv()
-    routes = read_routes()
-    try:
-        items = fetch_station(read_setting("BUS_API_KEY"), read_setting("ARS_ID"))
-    except BusApiError as e:
-        sys.exit(str(e))
-
-    names = [item["rtNm"] for item in items]
-    missing = [route for route in routes if route not in names]
-    if missing:
-        print(f"이 정류장에서 찾지 못한 버스: {', '.join(missing)}")
-        print(f"있는 버스: {', '.join(names)}")
-
-    print(f"{datetime.now():%H:%M} 기준")
-    for item in items:
-        if item["rtNm"] in routes:
-            print(f"{item['rtNm']}번 (배차간격: {item.get('term') or '정보 없음'}분)")
-            print("첫 번째:", item["arrmsg1"])
-            print("두 번째:", item["arrmsg2"])
-
-
-if __name__ == "__main__":
-    main()

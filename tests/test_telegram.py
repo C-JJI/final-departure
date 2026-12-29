@@ -2,14 +2,18 @@ import httpx
 import pytest
 
 import telegram
-from telegram import Telegram, TelegramError
+from telegram import Press, Telegram, TelegramError, Text
 
 TOKEN = "123:SECRET"
 
 
-def press(update_id, chat_id, data):
-    return {"update_id": update_id, "callback_query": {
-        "id": "q", "data": data, "message": {"chat": {"id": chat_id}}}}
+def press(chat_id, data="left:today"):
+    return {"update_id": 7, "callback_query": {
+        "id": "q", "data": data, "message": {"message_id": 5, "chat": {"id": chat_id}}}}
+
+
+def message(chat_id, **content):
+    return {"update_id": 7, "message": {"message_id": 6, "chat": {"id": chat_id}, **content}}
 
 
 def fake_post(monkeypatch, updates):
@@ -25,23 +29,24 @@ def fake_post(monkeypatch, updates):
 
 
 @pytest.mark.parametrize("update, expected", [
-    (press(7, 1, "left:today"), True),
-    (press(7, 1, "left:yesterday"), False),
-    (press(7, 2, "left:today"), False),
-    ({"update_id": 7, "message": {"chat": {"id": 1}, "text": "hi"}}, False),
+    (press(1), [Press("left:today", 5)]),
+    (message(1, text="/set"), [Text("/set")]),
+    (message(1, sticker={}), []),
+    (press(2), []),
+    (message(2, text="/set"), []),
 ])
-def test_내가_오늘_버튼을_눌렀을_때만_True(monkeypatch, update, expected):
+def test_내가_보낸_글과_버튼만_받는다(monkeypatch, update, expected):
     fake_post(monkeypatch, [update])
     bot = Telegram(TOKEN, "1")
-    assert bot.wait_for_press("left:today", 0) is expected
+    assert bot.wait_events(0) == expected
     assert bot.offset == 8
 
 
-def test_알림에_버튼을_붙인다(monkeypatch):
+def test_버튼을_붙여_보낸다(monkeypatch):
     calls = fake_post(monkeypatch, [])
-    Telegram(TOKEN, "1").send("안녕", "left:today")
-    button = calls[0][1]["reply_markup"]["inline_keyboard"][0][0]
-    assert button == {"text": "나갔어!", "callback_data": "left:today"}
+    Telegram(TOKEN, "1").send("안녕", [[("나갔어!", "left:today")]])
+    assert calls[0][1]["reply_markup"] == {
+        "inline_keyboard": [[{"text": "나갔어!", "callback_data": "left:today"}]]}
 
 
 def test_오류에_토큰이_나오지_않는다(monkeypatch):
